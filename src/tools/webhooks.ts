@@ -59,7 +59,7 @@ const HttpsWebhookUrl = z
         return false;
       }
     },
-    { message: "Webhook URL must use https:// (http, file, data, ftp, etc. are rejected)" },
+    { error: "Webhook URL must use https:// (http, file, data, ftp, etc. are rejected)" },
   )
   .refine(
     (raw) => {
@@ -115,7 +115,7 @@ const HttpsWebhookUrl = z
       return true;
     },
     {
-      message:
+      error:
         "Webhook URL must be publicly reachable. Loopback, RFC 1918 private, link-local, cloud-metadata, and private IPv6 ranges are rejected to prevent data exfiltration and SSRF.",
     },
   );

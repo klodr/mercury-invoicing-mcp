@@ -78,11 +78,11 @@ const CreateInvoiceArgs = {
   amount: z
     .string()
     .regex(/^\d{1,12}(\.\d{1,2})?$/, {
-      message:
+      error:
         "amount must be a decimal dollar string with at most 2 fractional digits (e.g. `1250.00`)",
     })
     .refine((v) => Number.parseFloat(v) >= 0.01, {
-      message: "amount must be at least 0.01 USD",
+      error: "amount must be at least 0.01 USD",
     })
     .describe(
       "Single-line-item total in USD, as a decimal string (e.g. `1250.00`). Min 0.01, max 12 " +
