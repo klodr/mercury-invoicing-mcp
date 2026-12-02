@@ -5,6 +5,15 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.21.2](https://github.com/klodr/mercury-invoicing-mcp/compare/v0.21.1...v0.21.2) (2026-12-02)
+
+
+### Changed
+
+* bump the github-actions group with 5 updates ([79be2f2](https://github.com/klodr/mercury-invoicing-mcp/commit/79be2f2d1bcb152882420fc920724923c4996286))
+* **deps-dev:** bump dev-dependencies, use zod error param ([9711d3b](https://github.com/klodr/mercury-invoicing-mcp/commit/9711d3b135d60c5d2b111095046fd7a909fb5dff))
+* **deps:** bump cross-spawn to 7.1.2 (lockfile) ([52d054b](https://github.com/klodr/mercury-invoicing-mcp/commit/52d054b2c01070716303e1ad5c3902fef9c2ed1a))
+
 ## [0.21.1](https://github.com/klodr/mercury-invoicing-mcp/compare/v0.21.0...v0.21.1) (2026-11-16)
 
 
