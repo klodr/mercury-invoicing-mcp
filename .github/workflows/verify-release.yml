@@ -58,7 +58,7 @@ jobs:
         # being absent when Path 1 runs. Wait for all three.
         run: |
           VERSION="${TAG#v}"
-          for i in 1 2 3 4 5 6 7 8 9 10; do
+          for i in $(seq 1 30); do
             META=$(npm view "${PKG}@${VERSION}" --json 2>/dev/null || echo '{}')
             VER_OK=$(printf '%s' "$META" | jq -r '.version // ""')
             ATT_OK=$(printf '%s' "$META" | jq -r '.dist.attestations.url // ""')
@@ -67,8 +67,8 @@ jobs:
               echo "npm OK: ${PKG}@${VERSION} (attestations: $ATT_OK, signatures: $SIG_OK)"
               exit 0
             fi
-            echo "Waiting for ${PKG}@${VERSION} (version=$VER_OK, att=${ATT_OK:-<missing>}, sigs=${SIG_OK:-0}) — $i/10"
-            sleep 10
+            echo "Waiting for ${PKG}@${VERSION} (version=$VER_OK, att=${ATT_OK:-<missing>}, sigs=${SIG_OK:-0}) — $i/30"
+            sleep 20
           done
           echo "Timeout waiting for ${PKG}@${VERSION} (version+attestations+signatures)" >&2
           exit 1
