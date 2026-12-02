@@ -51,11 +51,11 @@ const SendAchArgs = {
   amount: z
     .string()
     .regex(/^\d{1,12}(\.\d{1,2})?$/, {
-      message:
+      error:
         "amount must be a decimal dollar string with at most 2 fractional digits (e.g. `150.00`)",
     })
     .refine((v) => Number.parseFloat(v) >= 0.01, {
-      message: "amount must be at least 0.01 USD",
+      error: "amount must be at least 0.01 USD",
     })
     .describe(
       "Amount to send in USD, as a decimal string (e.g. `150.00`). Min 0.01, max 12 integer " +
@@ -95,9 +95,9 @@ const SendAchArgs = {
   // the user can still edit.
   externalMemo: z
     .string()
-    .max(140, { message: "externalMemo must be ≤ 140 chars (Mercury API limit)" })
+    .max(140, { error: "externalMemo must be ≤ 140 chars (Mercury API limit)" })
     .regex(/^[A-Za-z0-9 ()!#$%&'*+\-./:;=?@[\]^_{|}]*$/, {
-      message:
+      error:
         "externalMemo may only contain alphanumerics, spaces, and the NACHA-permitted symbols: " +
         "( ) ! # $ % & ' * + - . / : ; = ? @ [ ] ^ _ { | }",
     })
@@ -136,7 +136,7 @@ const CreateRecipientArgs = {
   routingNumber: z
     .string()
     .refine((v) => validateRoutingNumber(v).isValid, {
-      message: "routingNumber must be a valid US ABA routing number",
+      error: "routingNumber must be a valid US ABA routing number",
     })
     .optional()
     .describe(
@@ -146,7 +146,7 @@ const CreateRecipientArgs = {
   accountNumber: z
     .string()
     .refine((v) => validateAccountNumber(v).isValid, {
-      message: "accountNumber must be a valid US bank account number",
+      error: "accountNumber must be a valid US bank account number",
     })
     .optional()
     .describe(
