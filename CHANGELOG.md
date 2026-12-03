@@ -5,6 +5,14 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.21.3](https://github.com/klodr/mercury-invoicing-mcp/compare/v0.21.2...v0.21.3) (2026-12-03)
+
+
+### Changed
+
+* **deps:** bump dev-dependencies (lockfile) ([#326](https://github.com/klodr/mercury-invoicing-mcp/issues/326)) ([10221bd](https://github.com/klodr/mercury-invoicing-mcp/commit/10221bdaa6b860b9be82443e4064de4b9166a588))
+* wait up to 10 min for npm in verify-release ([#325](https://github.com/klodr/mercury-invoicing-mcp/issues/325)) ([e76c734](https://github.com/klodr/mercury-invoicing-mcp/commit/e76c7349638e5352d10fbdb125015f5ff03c47de))
+
 ## [0.21.2](https://github.com/klodr/mercury-invoicing-mcp/compare/v0.21.1...v0.21.2) (2026-12-02)
 
 
