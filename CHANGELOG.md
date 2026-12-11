@@ -5,6 +5,11 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+SemVer 2.0.0 applies as of 1.0.0. For this MCP server, a breaking change,
+which calls for a new major version, is a tool removed or renamed, a parameter
+that becomes required, or an output format or configuration that is no longer
+compatible.
+
 ## [0.21.5](https://github.com/klodr/mercury-invoicing-mcp/compare/v0.21.4...v0.21.5) (2026-12-10)
 
 
