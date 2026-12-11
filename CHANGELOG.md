@@ -10,6 +10,13 @@ which calls for a new major version, is a tool removed or renamed, a parameter
 that becomes required, or an output format or configuration that is no longer
 compatible.
 
+## [1.0.0](https://github.com/klodr/mercury-invoicing-mcp/compare/v0.21.5...v1.0.0) (2026-12-11)
+
+
+### Documentation
+
+* apply SemVer 2.0.0 as of 1.0.0 ([#333](https://github.com/klodr/mercury-invoicing-mcp/issues/333)) ([207dd3e](https://github.com/klodr/mercury-invoicing-mcp/commit/207dd3e76f0e456692ec244f8a759c2c7a39bf26))
+
 ## [0.21.5](https://github.com/klodr/mercury-invoicing-mcp/compare/v0.21.4...v0.21.5) (2026-12-10)
 
 
