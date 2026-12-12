@@ -14,8 +14,9 @@ Counting them, the history of 1.0.1 is version 7.1.7; 1.0.0 and 1.0.1 stay on
 npm as published, and the next release is 7.1.7.
 
 For this MCP server, a breaking change, which calls for a new major version,
-is a tool removed or renamed, a parameter that becomes required, or an output
-format or configuration that is no longer compatible.
+is a tool removed or renamed, a parameter that becomes required, a Node.js
+version that is no longer supported, or an output format or configuration that
+is no longer compatible.
 
 ## [1.0.1](https://github.com/klodr/mercury-invoicing-mcp/compare/v1.0.0...v1.0.1) (2026-12-12)
 
