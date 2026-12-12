@@ -108,6 +108,20 @@ is faster than failing in CI.
 - **No `Co-Authored-By:` trailers.** This repo's maintainers do not
   use co-authorship attribution on AI-assisted commits.
 
+## Versioning and language
+
+- **SemVer 2.0.0.** Every deployment/release gets a new `vX.Y.Z` tag
+  chosen from the change (breaking = major, compatible addition =
+  minor, otherwise patch), recorded in `CHANGELOG.md`. Tags are never
+  moved or deleted: a fix is a new number. Agents must re-tag before
+  deploying.
+- **release-please creates the tags here.** Never push a `v*` tag by
+  hand. When the number must be chosen explicitly, the agent sets it
+  with a `Release-As: X.Y.Z` footer in the commit message.
+- **English only.** All text written inside this repository — commit
+  messages, PR titles and bodies, CHANGELOG, README, release notes,
+  comments — is in English, because the repository commits in English.
+
 ## Pre-push gate (`.husky/pre-push`)
 
 For every new commit being pushed:
