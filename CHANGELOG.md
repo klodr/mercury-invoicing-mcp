@@ -18,6 +18,15 @@ is a tool removed or renamed, a parameter that becomes required, a Node.js
 version that is no longer supported, or an output format or configuration that
 is no longer compatible.
 
+## [7.1.7](https://github.com/klodr/mercury-invoicing-mcp/compare/v1.0.1...v7.1.7) (2026-12-12)
+
+
+### Documentation
+
+* correct the version numbering to 7.1.7 ([6e9f9b8](https://github.com/klodr/mercury-invoicing-mcp/commit/6e9f9b8bd68322e0a139853cd4ce13ac067a20f3))
+* correct the version numbering to 7.1.7 ([#337](https://github.com/klodr/mercury-invoicing-mcp/issues/337)) ([6e9f9b8](https://github.com/klodr/mercury-invoicing-mcp/commit/6e9f9b8bd68322e0a139853cd4ce13ac067a20f3))
+* give the version mapping in the changelog preamble ([#339](https://github.com/klodr/mercury-invoicing-mcp/issues/339)) ([43819c0](https://github.com/klodr/mercury-invoicing-mcp/commit/43819c0119dc7a47b1a7b20edf9eb749b6f802b0))
+
 ## [1.0.1](https://github.com/klodr/mercury-invoicing-mcp/compare/v1.0.0...v1.0.1) (2026-12-12)
 
 
