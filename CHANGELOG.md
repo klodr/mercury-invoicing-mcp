@@ -10,6 +10,13 @@ which calls for a new major version, is a tool removed or renamed, a parameter
 that becomes required, or an output format or configuration that is no longer
 compatible.
 
+## [1.0.1](https://github.com/klodr/mercury-invoicing-mcp/compare/v1.0.0...v1.0.1) (2026-12-12)
+
+
+### Changed
+
+* **deps:** bump eslint and type packages ([#335](https://github.com/klodr/mercury-invoicing-mcp/issues/335)) ([27c858a](https://github.com/klodr/mercury-invoicing-mcp/commit/27c858adfbfdf557b453c924343c269ef610c7e7))
+
 ## [1.0.0](https://github.com/klodr/mercury-invoicing-mcp/compare/v0.21.5...v1.0.0) (2026-12-11)
 
 
