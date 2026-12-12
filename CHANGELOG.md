@@ -10,7 +10,7 @@ SemVer 2.0.0 applies as of 1.0.0; numbering corrected as of 7.1.7. Versions
 counted: six breaking changes (a tool removed and a parameter made required,
 Node 18, 20 and 22 dropped, the rate-limit settings reformatted, compact
 transaction lists by default) were published as minor or patch versions.
-Counting them, the history of 1.0.1 is version 7.1.7; 1.0.0 and 1.0.1 stay on
+Counting them, 0.21.0 is 7.1.0, 1.0.0 is 7.1.6 and 1.0.1 is 7.1.7; 1.0.0 and 1.0.1 stay on
 npm as published, and the next release is 7.1.7.
 
 For this MCP server, a breaking change, which calls for a new major version,
