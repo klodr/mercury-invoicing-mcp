@@ -5,10 +5,18 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-SemVer 2.0.0 applies as of 1.0.0. For this MCP server, a breaking change,
-which calls for a new major version, is a tool removed or renamed, a parameter
-that becomes required, or an output format or configuration that is no longer
-compatible.
+SemVer 2.0.0 applies as of 1.0.0; numbering corrected as of 7.1.7. Versions
+0.2.0 to 0.21.5, 1.0.0 and 1.0.1 were numbered before major versions were
+counted: six breaking changes (a tool removed and a parameter made required,
+Node 18, 20 and 22 dropped, the rate-limit settings reformatted, compact
+transaction lists by default) were published as minor or patch versions.
+Counting them, the history of 1.0.1 is version 7.1.7; 1.0.0 and 1.0.1 stay on
+npm as published, and the next release is 7.1.7.
+
+For this MCP server, a breaking change, which calls for a new major version,
+is a tool removed or renamed, a parameter that becomes required, a Node.js
+version that is no longer supported, or an output format or configuration that
+is no longer compatible.
 
 ## [1.0.1](https://github.com/klodr/mercury-invoicing-mcp/compare/v1.0.0...v1.0.1) (2026-12-12)
 
