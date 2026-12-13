@@ -29,14 +29,11 @@ This creates the package on the npm registry. After this, future releases can be
 
 ## 2. Subsequent releases (automated)
 
-1. Bump the version in `package.json` (and `server.json`):
+Releases are driven by release-please; never bump the version or push a `v*` tag by hand.
 
-   ```bash
-   npm version patch   # 0.1.0 -> 0.1.1 (or `minor` / `major`)
-   ```
-
-2. Push tags: `git push --follow-tags`
-3. Create a GitHub Release on the new tag — the `release.yml` workflow will publish to npm automatically.
+1. Merge Conventional Commits into `main`. release-please opens (or updates) a release PR that bumps the version in `package.json` and `server.json`, adds the matching `CHANGELOG.md` section and, once merged, creates the `vX.Y.Z` tag and the GitHub Release.
+2. To force a specific number, add a `Release-As: X.Y.Z` footer to a commit on `main`.
+3. The `release.yml` workflow publishes to npm automatically from the new tag.
 
 ## 3. Marketplace submissions
 
