@@ -18,6 +18,19 @@ is a tool removed or renamed, a parameter that becomes required, a Node.js
 version that is no longer supported, or an output format or configuration that
 is no longer compatible.
 
+## [7.1.8](https://github.com/klodr/mercury-invoicing-mcp/compare/v7.1.7...v7.1.8) (2026-12-15)
+
+
+### Changed
+
+* bump actions/setup-node from 7.1.0 to 7.2.0 in the github-actions group ([#341](https://github.com/klodr/mercury-invoicing-mcp/issues/341)) ([5552d0b](https://github.com/klodr/mercury-invoicing-mcp/commit/5552d0b7d0c0128ea9a3e8a1716ef278df8071bc))
+* **deps:** bump prettier, eslint-plugin-import-x, typescript-eslint ([#342](https://github.com/klodr/mercury-invoicing-mcp/issues/342)) ([b94f625](https://github.com/klodr/mercury-invoicing-mcp/commit/b94f625894ed75c13f6d60c09da8b7d2fd9f35d6))
+
+
+### Documentation
+
+* add versioning and language rules to AGENTS.md ([#340](https://github.com/klodr/mercury-invoicing-mcp/issues/340)) ([223fc6e](https://github.com/klodr/mercury-invoicing-mcp/commit/223fc6e9cb990150f7addf3c3ca1c9b107202c34))
+
 ## [7.1.7](https://github.com/klodr/mercury-invoicing-mcp/compare/v1.0.1...v7.1.7) (2026-12-12)
 
 
