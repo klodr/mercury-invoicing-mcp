@@ -39,11 +39,11 @@ export default tseslint.config(
       promise.configs["flat/recommended"],
       importX.flatConfigs.recommended,
       importX.flatConfigs.typescript,
-      unicorn.configs["flat/recommended"],
+      unicorn.configs.recommended,
     ],
     rules: {
-      // eslint-plugin-unicorn pass 1. See klodr/eslint-plugin-security-mcp#41 + klodr/gmail-mcp#188 for the policy.
-      "unicorn/prevent-abbreviations": [
+      // eslint-plugin-unicorn v81 (`prevent-abbreviations` renamed `name-replacements` in v80, same options). See klodr/eslint-plugin-security-mcp#41 + klodr/gmail-mcp#188 for the policy.
+      "unicorn/name-replacements": [
         "error",
         {
           replacements: {

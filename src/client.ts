@@ -1,7 +1,7 @@
 /**
- * Mercury API client
- * Docs: https://docs.mercury.com/reference/getting-started-with-your-api
- */
+Mercury API client
+Docs: https://docs.mercury.com/reference/getting-started-with-your-api
+*/
 
 import { assertSafeUrl } from "./safe-url.js";
 
@@ -13,18 +13,18 @@ export interface MercuryClientOptions {
 }
 
 /**
- * Cap on `MercuryError.message` length. Mercury error messages can
- * legitimately echo upstream content (an invoice memo, a counterparty
- * name, a rejected field) that an attacker may have influenced. The
- * fence + control-char strip in `sanitizeForLlm` already neutralise
- * the structural risk; the cap is a *budget* control to stop a
- * pathological 1 MB error from saturating the LLM context window.
- *
- * The cut is structured: keep the first ~half of the budget and the
- * last ~half, with a clearly labelled marker in between, so a reader
- * (human or model) sees both the leading and trailing context. Net
- * length is bounded by `MERCURY_ERROR_MESSAGE_MAX` plus the marker.
- */
+Cap on `MercuryError.message` length. Mercury error messages can
+legitimately echo upstream content (an invoice memo, a counterparty
+name, a rejected field) that an attacker may have influenced. The
+fence + control-char strip in `sanitizeForLlm` already neutralise
+the structural risk; the cap is a *budget* control to stop a
+pathological 1 MB error from saturating the LLM context window.
+
+The cut is structured: keep the first ~half of the budget and the
+last ~half, with a clearly labelled marker in between, so a reader
+(human or model) sees both the leading and trailing context. Net
+length is bounded by `MERCURY_ERROR_MESSAGE_MAX` plus the marker.
+*/
 export const MERCURY_ERROR_MESSAGE_MAX = 2048;
 const TRUNCATION_MARKER = " ... [truncated] ... ";
 
@@ -63,17 +63,33 @@ export class MercuryError extends Error {
 export class MercuryClient {
   private apiKey: string;
   /**
-   * The resolved Mercury API base URL (e.g. `https://api.mercury.com/api/v1`,
-   * or the sandbox / proxy host when configured). Exposed read-only so tools
-   * can derive documented sub-resource URLs (e.g. the `getinvoicepdf`
-   * endpoint) from the *same* base the client authenticates against, rather
-   * than hard-coding a host.
-   */
+  The resolved Mercury API base URL (e.g. `https://api.mercury.com/api/v1`,
+  or the sandbox / proxy host when configured). Exposed read-only so tools
+  can derive documented sub-resource URLs (e.g. the `getinvoicepdf`
+  endpoint) from the *same* base the client authenticates against, rather
+  than hard-coding a host.
+  */
   readonly baseUrl: string;
 
   constructor(opts: MercuryClientOptions) {
     this.apiKey = opts.apiKey;
     this.baseUrl = opts.baseUrl ?? BASE_URL;
+  }
+
+  /**
+  Base URL of Mercury's v2 API, derived from the configured v1 base so a
+  sandbox or proxy host is honoured. Only a base ending in `/api/v1` maps
+  cleanly; anything else fails closed instead of guessing a path.
+  */
+  private v2BaseUrl(): string {
+    const base = this.baseUrl.replace(/\/+$/, "");
+    if (!base.endsWith("/api/v1")) {
+      throw new MercuryError(
+        `Cannot derive the Mercury v2 API URL from base ${base}: expected it to end with /api/v1.`,
+        0,
+      );
+    }
+    return base.slice(0, -"/api/v1".length) + "/api/v2";
   }
 
   async request<T = unknown>(
@@ -154,35 +170,19 @@ export class MercuryClient {
 
     // Some endpoints (DELETE, idempotent updates) return empty 204 — coerce to a
     // marker object so handlers always have something to JSON.stringify.
-    if (json === undefined) return { ok: true } as T;
-
-    return json as T;
+    return json === undefined ? ({ ok: true } as T) : (json as T);
   }
 
   // Convenience helpers
   get<T = unknown>(
     path: string,
+    // eslint-disable-next-line unicorn/prefer-options-parameter -- public call signature (path, query, opts) is used across tools and tests; changing it is out of scope for a dependency bump
     query?: Record<string, string | number | undefined>,
     opts: { apiVersion?: "v2" } = {},
   ) {
     return this.request<T>("GET", path, { query, apiVersion: opts.apiVersion });
   }
 
-  /**
-   * Base URL of Mercury's v2 API, derived from the configured v1 base so a
-   * sandbox or proxy host is honoured. Only a base ending in `/api/v1` maps
-   * cleanly; anything else fails closed instead of guessing a path.
-   */
-  private v2BaseUrl(): string {
-    const base = this.baseUrl.replace(/\/+$/, "");
-    if (!base.endsWith("/api/v1")) {
-      throw new MercuryError(
-        `Cannot derive the Mercury v2 API URL from base ${base}: expected it to end with /api/v1.`,
-        0,
-      );
-    }
-    return base.slice(0, -"/api/v1".length) + "/api/v2";
-  }
   post<T = unknown>(path: string, body?: unknown) {
     return this.request<T>("POST", path, { body });
   }

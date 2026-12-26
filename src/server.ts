@@ -20,38 +20,42 @@ export const MERCURY_HOSTS = ["api.mercury.com", "api-sandbox.mercury.com"] as c
 
 export interface ServerOptions {
   apiKey: string;
-  /** Override the Mercury API base URL (e.g. for a self-hosted proxy). */
+  /**
+  Override the Mercury API base URL (e.g. for a self-hosted proxy).
+  */
   baseUrl?: string;
-  /** Custom logger for sandbox detection / startup messages. Defaults to console.error. */
+  /**
+  Custom logger for sandbox detection / startup messages. Defaults to console.error.
+  */
   log?: (msg: string) => void;
 }
 
 /**
- * Validate an explicit `MERCURY_API_BASE_URL` override before it is forwarded
- * to the Mercury client.
- *
- * Defense-in-depth layer. The bearer token + every API call is sent to this
- * URL. Without validation, an operator misconfiguration (or a host that lets
- * prompt-injected content reach env composition) could redirect traffic to
- * `http://attacker.tld` and silently exfiltrate credentials.
- *
- * Rules:
- *
- *   - HTTPS required: a plaintext or non-HTTP scheme would leak the bearer
- *     token + every payload in clear. The official Mercury API + sandbox are
- *     both HTTPS, so this rule costs the legitimate caller nothing.
- *   - RFC 6761 `.localhost` namespace blocked (covers `localhost`,
- *     `localhost.`, `foo.localhost`, `foo.localhost.`). DNS-level loopback.
- *   - IP-literal classification delegated to `ipaddr.js` — accept only the
- *     `unicast` range. Everything else (loopback / private / linkLocal /
- *     carrierGradeNat / benchmarking / documentation / multicast /
- *     uniqueLocal / etc.) is rejected. This pulls in the IANA-tracked range
- *     set so we do not have to maintain a hand-written CIDR list and do not
- *     drift when IANA reserves new ranges.
- *
- * Throws on invalid input. The thrown message is logged at boot and never
- * leaked to the LLM channel.
- */
+Validate an explicit `MERCURY_API_BASE_URL` override before it is forwarded
+to the Mercury client.
+
+Defense-in-depth layer. The bearer token + every API call is sent to this
+URL. Without validation, an operator misconfiguration (or a host that lets
+prompt-injected content reach env composition) could redirect traffic to
+`https://attacker.tld` and silently exfiltrate credentials.
+
+Rules:
+
+  - HTTPS required: a plaintext or non-HTTP scheme would leak the bearer
+    token + every payload in clear. The official Mercury API + sandbox are
+    both HTTPS, so this rule costs the legitimate caller nothing.
+  - RFC 6761 `.localhost` namespace blocked (covers `localhost`,
+    `localhost.`, `foo.localhost`, `foo.localhost.`). DNS-level loopback.
+  - IP-literal classification delegated to `ipaddr.js` — accept only the
+    `unicast` range. Everything else (loopback / private / linkLocal /
+    carrierGradeNat / benchmarking / documentation / multicast /
+    uniqueLocal / etc.) is rejected. This pulls in the IANA-tracked range
+    set so we do not have to maintain a hand-written CIDR list and do not
+    drift when IANA reserves new ranges.
+
+Throws on invalid input. The thrown message is logged at boot and never
+leaked to the LLM channel.
+*/
 export function validateBaseUrl(raw: string): void {
   let url: URL;
   try {
@@ -132,25 +136,27 @@ export function validateBaseUrl(raw: string): void {
   // `MERCURY_MCP_ALLOW_NON_MERCURY_HOST=true`, which surfaces a loud
   // stderr warning so the deviation is visible at boot.
   const isMercuryHost = (MERCURY_HOSTS as readonly string[]).includes(host);
-  if (!isMercuryHost) {
-    if (process.env.MERCURY_MCP_ALLOW_NON_MERCURY_HOST !== "true") {
-      throw new Error(
-        `MERCURY_API_BASE_URL=${host} is not a Mercury hostname. Set MERCURY_MCP_ALLOW_NON_MERCURY_HOST=true to opt in to a custom proxy / observability shim — be aware the bearer token + every API payload will be sent to that host.`,
-      );
-    }
-    console.error(
-      `[validateBaseUrl] WARNING: MERCURY_API_BASE_URL points at a non-Mercury host (${host}). Bearer token + every API payload will be sent there. Opted in via MERCURY_MCP_ALLOW_NON_MERCURY_HOST=true.`,
+  if (isMercuryHost) {
+    return;
+  }
+
+  if (process.env.MERCURY_MCP_ALLOW_NON_MERCURY_HOST !== "true") {
+    throw new Error(
+      `MERCURY_API_BASE_URL=${host} is not a Mercury hostname. Set MERCURY_MCP_ALLOW_NON_MERCURY_HOST=true to opt in to a custom proxy / observability shim — be aware the bearer token + every API payload will be sent to that host.`,
     );
   }
+  console.error(
+    `[validateBaseUrl] WARNING: MERCURY_API_BASE_URL points at a non-Mercury host (${host}). Bearer token + every API payload will be sent there. Opted in via MERCURY_MCP_ALLOW_NON_MERCURY_HOST=true.`,
+  );
 }
 
 /**
- * Resolve the Mercury API base URL from the API key + an optional explicit
- * override. Sandbox tokens (containing "mercury_sandbox_") are auto-detected.
- *
- * Validates an explicit override via `validateBaseUrl` — see that function
- * for the rule set.
- */
+Resolve the Mercury API base URL from the API key + an optional explicit
+override. Sandbox tokens (containing "mercury_sandbox_") are auto-detected.
+
+Validates an explicit override via `validateBaseUrl` — see that function
+for the rule set.
+*/
 export function resolveBaseUrl(apiKey: string, explicitBaseUrl?: string): string | undefined {
   // Treat `MERCURY_API_BASE_URL=""` as a provided-but-invalid override
   // rather than as "unset" — otherwise an operator who exports the env
@@ -163,15 +169,14 @@ export function resolveBaseUrl(apiKey: string, explicitBaseUrl?: string): string
   }
   // Strict prefix match so a token like "mercury_production_with_word_sandbox_in_it"
   // is not accidentally routed to sandbox.
-  if (apiKey.startsWith("secret-token:mercury_sandbox_")) return SANDBOX_BASE_URL;
-  return undefined;
+  return apiKey.startsWith("secret-token:mercury_sandbox_") ? SANDBOX_BASE_URL : undefined;
 }
 
 /**
- * Build a fully wired MCP server: Mercury client + middleware-wrapped tools.
- * Does NOT connect to any transport — the caller decides (stdio for production,
- * InMemoryTransport for tests).
- */
+Build a fully wired MCP server: Mercury client + middleware-wrapped tools.
+Does NOT connect to any transport — the caller decides (stdio for production,
+InMemoryTransport for tests).
+*/
 export function createServer(opts: ServerOptions): McpServer {
   const log =
     opts.log ??

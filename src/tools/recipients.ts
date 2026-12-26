@@ -4,6 +4,15 @@ import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import { MercuryClient } from "../client.js";
 
+const recipientAddressSchema = z.object({
+  address1: z.string(),
+  address2: z.string().optional(),
+  city: z.string(),
+  region: z.string(),
+  postalCode: z.string(),
+  country: z.string(),
+});
+
 export function registerRecipientTools(server: McpServer, client: MercuryClient): void {
   defineTool(
     server,
@@ -90,16 +99,7 @@ export function registerRecipientTools(server: McpServer, client: MercuryClient)
             "personalChecking",
             "personalSavings",
           ]),
-          address: z
-            .object({
-              address1: z.string(),
-              address2: z.string().optional(),
-              city: z.string(),
-              region: z.string(),
-              postalCode: z.string(),
-              country: z.string(),
-            })
-            .optional(),
+          address: recipientAddressSchema.optional(),
         })
         .optional()
         .describe("Bank account info for ACH/wire"),

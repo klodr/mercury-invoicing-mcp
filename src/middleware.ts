@@ -1,22 +1,22 @@
 /**
- * MCP middleware: dry-run, dual-window rate limiting, audit log.
- *
- * Each write tool is associated with a bucket. Buckets enforce two
- * rolling windows simultaneously:
- *   - daily  (24h)
- *   - monthly (30-day rolling)
- * A call is rejected as soon as either window is at its cap. The daily
- * window is checked first so an explicit "Daily Limit Exceeded" is
- * surfaced when both caps are hit at once.
- *
- * Persistence: ~/.mercury-mcp/ratelimit.json (mode 0o600, atomic write).
- * State is keyed by bucket; entries are arrays of Unix-ms timestamps
- * pruned to the monthly window on every access.
- *
- * Env overrides:
- *   MERCURY_MCP_RATE_LIMIT_<BUCKET>=D/day,M/month
- *   MERCURY_MCP_RATE_LIMIT_DISABLE=true    # disable all limits
- */
+MCP middleware: dry-run, dual-window rate limiting, audit log.
+
+Each write tool is associated with a bucket. Buckets enforce two
+rolling windows simultaneously:
+  - daily  (24h)
+  - monthly (30-day rolling)
+A call is rejected as soon as either window is at its cap. The daily
+window is checked first so an explicit "Daily Limit Exceeded" is
+surfaced when both caps are hit at once.
+
+Persistence: ~/.mercury-mcp/ratelimit.json (mode 0o600, atomic write).
+State is keyed by bucket; entries are arrays of Unix-ms timestamps
+pruned to the monthly window on every access.
+
+Env overrides:
+  MERCURY_MCP_RATE_LIMIT_<BUCKET>=D/day,M/month
+  MERCURY_MCP_RATE_LIMIT_DISABLE=true    # disable all limits
+*/
 
 import {
   appendFileSync,
@@ -39,10 +39,10 @@ const DAY_MS = 86_400_000;
 const MONTH_MS = 30 * DAY_MS; // 30-day rolling window
 
 /**
- * Tool → bucket. Tools that share a bucket also share the same
- * history array (e.g. `send_money` and `request_send_money` both
- * count against the `payments` bucket).
- */
+Tool → bucket. Tools that share a bucket also share the same
+history array (e.g. `send_money` and `request_send_money` both
+count against the `payments` bucket).
+*/
 const TOOL_BUCKET: Record<string, string> = {
   // Money out
   mercury_send_money: "payments",
@@ -90,19 +90,18 @@ const DEFAULT_BUCKET_LIMITS: Record<string, BucketLimit> = {
 };
 
 /**
- * Parse an override env var of the form "D/day,M/month".
- * Returns null on malformed input so the caller can fall back.
- */
+Parse an override env var of the form "D/day,M/month".
+Returns null on malformed input so the caller can fall back.
+*/
 function parseOverride(raw: string): BucketLimit | null {
   const parts = raw.split(",").map((s) => s.trim());
   if (parts.length !== 2) return null;
-  const dailyM = parts[0].match(/^(\d+)\s*\/\s*day$/i);
-  const monthlyM = parts[1].match(/^(\d+)\s*\/\s*month$/i);
+  const dailyM = /^(\d+)\s*\/\s*day$/i.exec(parts[0]);
+  const monthlyM = /^(\d+)\s*\/\s*month$/i.exec(parts[1]);
   if (!dailyM || !monthlyM) return null;
   const daily = Number(dailyM[1]);
   const monthly = Number(monthlyM[1]);
-  if (daily < 1 || monthly < 1) return null;
-  return { daily, monthly };
+  return daily < 1 || monthly < 1 ? null : { daily, monthly };
 }
 
 function getBucketLimit(bucket: string): BucketLimit | null {
@@ -119,7 +118,7 @@ function getBucketLimit(bucket: string): BucketLimit | null {
 }
 
 const callHistory = new Map<string, number[]>();
-let stateLoaded = false;
+const rateLimitState = { isLoaded: false };
 
 function getStateFile(): string {
   const directory = process.env.MERCURY_MCP_STATE_DIR || join(homedir(), ".mercury-mcp");
@@ -127,7 +126,7 @@ function getStateFile(): string {
 }
 
 function loadCallHistory(): void {
-  if (stateLoaded) return;
+  if (rateLimitState.isLoaded) return;
   const path = getStateFile();
   let raw: string;
   try {
@@ -137,7 +136,7 @@ function loadCallHistory(): void {
     if (code === "ENOENT") {
       // Cold start: no prior state to load. Mark loaded so the first
       // enforce can persist its first record.
-      stateLoaded = true;
+      rateLimitState.isLoaded = true;
       return;
     }
     // Other read errors (EACCES, EIO…): do NOT mark loaded. We do not
@@ -165,14 +164,14 @@ function loadCallHistory(): void {
       `[ratelimit] corrupted state at ${path}, starting fresh: ${(error as Error).message}`,
     );
   }
-  stateLoaded = true;
+  rateLimitState.isLoaded = true;
 }
 
 function persistCallHistory(): void {
   // Refuse to persist if we never successfully loaded the prior state.
   // Otherwise we would overwrite a present-but-unreadable state file with
   // an empty counter — silently resetting the rate limit on EACCES/EIO.
-  if (!stateLoaded) return;
+  if (!rateLimitState.isLoaded) return;
   const path = getStateFile();
   // Per-write unique tmp filename so two MCP processes that both call
   // persistCallHistory at the same instant cannot clobber each other's
@@ -182,8 +181,7 @@ function persistCallHistory(): void {
   const tmp = `${path}.${process.pid}.${randomUUID()}.tmp`;
   try {
     mkdirSync(dirname(path), { recursive: true, mode: 0o700 });
-    const obj: Record<string, number[]> = {};
-    for (const [k, v] of callHistory) obj[k] = v;
+    const obj: Record<string, number[]> = Object.fromEntries(callHistory);
     writeFileSync(tmp, JSON.stringify(obj), { mode: 0o600 });
     renameSync(tmp, path);
   } catch (error) {
@@ -192,26 +190,26 @@ function persistCallHistory(): void {
 }
 
 /**
- * Inter-process lock for the rate-limit read-modify-write cycle.
- *
- * Two MCP hosts (Claude Desktop + Cursor on the same user account) can
- * both invoke a write tool at the same instant. Each independently does
- * load → check → append → persist. Without serialization the second
- * process can clobber the first — under-counting against the per-day
- * limit by 1-2 entries in a worst-case race.
- *
- * `O_EXCL` on a lockfile sibling to `ratelimit.json` gives us a
- * filesystem-level mutex. The lock window covers the in-memory reload
- * plus the persist. Same `MERCURY_MCP_STATE_DIR` precondition as the
- * state file itself (already pre-created at `0o700`).
- *
- * Stale-lock recovery: if a prior process crashed between `openSync`
- * and `rmSync`, the lockfile remains. We treat any lock older than
- * `LOCK_STALE_MS` as abandoned and reclaim it. The wall-clock comparison
- * is loose-by-design — a 5s window is comfortably longer than any
- * legitimate RMW (a few ms) but short enough that recovery on
- * crash/SIGKILL is automatic on the next call.
- */
+Inter-process lock for the rate-limit read-modify-write cycle.
+
+Two MCP hosts (Claude Desktop + Cursor on the same user account) can
+both invoke a write tool at the same instant. Each independently does
+load → check → append → persist. Without serialization the second
+process can clobber the first — under-counting against the per-day
+limit by 1-2 entries in a worst-case race.
+
+`O_EXCL` on a lockfile sibling to `ratelimit.json` gives us a
+filesystem-level mutex. The lock window covers the in-memory reload
+plus the persist. Same `MERCURY_MCP_STATE_DIR` precondition as the
+state file itself (already pre-created at `0o700`).
+
+Stale-lock recovery: if a prior process crashed between `openSync`
+and `rmSync`, the lockfile remains. We treat any lock older than
+`LOCK_STALE_MS` as abandoned and reclaim it. The wall-clock comparison
+is loose-by-design — a 5s window is comfortably longer than any
+legitimate RMW (a few ms) but short enough that recovery on
+crash/SIGKILL is automatic on the next call.
+*/
 const LOCK_TIMEOUT_MS = 2000;
 const LOCK_STALE_MS = 5000;
 const LOCK_RETRY_MS = 25;
@@ -221,17 +219,17 @@ function getLockFile(): string {
 }
 
 /**
- * Synchronous sleep for sync rate-limit retry. `Atomics.wait` on a tiny
- * SharedArrayBuffer is the cleanest way to block a sync function for a
- * fixed wall-clock duration (no `child_process.execSync('sleep')` cost,
- * no busy loop burning CPU).
- */
+Synchronous sleep for sync rate-limit retry. `Atomics.wait` on a tiny
+SharedArrayBuffer is the cleanest way to block a sync function for a
+fixed wall-clock duration (no `child_process.execSync('sleep')` cost,
+no busy loop burning CPU).
+*/
 /* v8 ignore start -- only reached when EEXIST contention triggers a retry;
    exercising it deterministically would need a multi-process test harness
    that isn't worth the maintenance cost for a 3-line sleep helper */
 function sleepSync(ms: number): void {
-  const buf = new SharedArrayBuffer(4);
-  const view = new Int32Array(buf);
+  const buffer = new SharedArrayBuffer(4);
+  const view = new Int32Array(buffer);
   Atomics.wait(view, 0, 0, ms);
 }
 /* v8 ignore stop */
@@ -244,7 +242,9 @@ function withRateLimitLock<T>(function_: () => T): T {
   try {
     mkdirSync(dirname(lockPath), { recursive: true, mode: 0o700 });
   } catch {
-    /* fall through: openSync below will surface the real error */
+    /*
+    fall through: openSync below will surface the real error
+    */
   }
   const start = Date.now();
   for (;;) {
@@ -304,21 +304,27 @@ function withRateLimitLock<T>(function_: () => T): T {
       try {
         closeSync(fd);
       } catch {
-        /* already closed */
+        /*
+        already closed
+        */
       }
       try {
         rmSync(lockPath, { force: true });
       } catch {
-        /* lock already gone */
+        /*
+        lock already gone
+        */
       }
     }
   }
 }
 
-/** Reset in-memory call history. Useful for tests. */
+/**
+Reset in-memory call history. Useful for tests.
+*/
 export function resetRateLimitHistory(): void {
   callHistory.clear();
-  stateLoaded = false;
+  rateLimitState.isLoaded = false;
 }
 
 export type LimitType = "daily" | "monthly";
@@ -344,15 +350,15 @@ export class RateLimitError extends Error {
 }
 
 /**
- * Enforce both rate-limit windows for a tool call.
- *
- * - No-op for read tools or tools not in TOOL_BUCKET
- * - Prunes records older than the monthly window before counting
- * - Daily window checked first (so an explicit "Daily Limit Exceeded"
- *   is surfaced when both caps happen to land at the same instant)
- * - On allow: appends a timestamp and persists state
- * - On deny: throws RateLimitError with the limit type that failed
- */
+Enforce both rate-limit windows for a tool call.
+
+- No-op for read tools or tools not in TOOL_BUCKET
+- Prunes records older than the monthly window before counting
+- Daily window checked first (so an explicit "Daily Limit Exceeded"
+  is surfaced when both caps happen to land at the same instant)
+- On allow: appends a timestamp and persists state
+- On deny: throws RateLimitError with the limit type that failed
+*/
 export function enforceRateLimit(toolName: string): void {
   if (process.env.MERCURY_MCP_RATE_LIMIT_DISABLE === "true") return;
 
@@ -369,7 +375,7 @@ export function enforceRateLimit(toolName: string): void {
   // that held the lock immediately before us — otherwise we would
   // count against a stale in-memory snapshot.
   withRateLimitLock(() => {
-    stateLoaded = false;
+    rateLimitState.isLoaded = false;
     loadCallHistory();
 
     const now = Date.now();
@@ -400,14 +406,14 @@ export function isDryRun(): boolean {
 }
 
 /**
- * Lower-case names of fields that must never appear in audit logs, dry-run
- * payloads, or error responses. Exported so test/fuzz.test.ts can use the
- * canonical list (avoids drift between implementation and properties).
- *
- * Frozen at runtime: `as const` only widens the type, so without
- * Object.freeze the exported array would still be mutable from outside the
- * module. Freezing locks it down at runtime too.
- */
+Lower-case names of fields that must never appear in audit logs, dry-run
+payloads, or error responses. Exported so test/fuzz.test.ts can use the
+canonical list (avoids drift between implementation and properties).
+
+Frozen at runtime: `as const` only widens the type, so without
+Object.freeze the exported array would still be mutable from outside the
+module. Freezing locks it down at runtime too.
+*/
 export const SENSITIVE_KEYS = Object.freeze([
   "accountnumber",
   "routingnumber",
@@ -432,18 +438,18 @@ export function redactSensitive(value: unknown): unknown {
 }
 
 /**
- * Default audit-log rotation threshold: 50 MB. Matches the in-line
- * default surfaced in `getAuditLogMaxBytes` so callers reading the
- * source see the same number twice.
- */
+Default audit-log rotation threshold: 50 MB. Matches the in-line
+default surfaced in `getAuditLogMaxBytes` so callers reading the
+source see the same number twice.
+*/
 const DEFAULT_AUDIT_LOG_MAX_BYTES = 50 * 1024 * 1024;
 
 /**
- * Parse `MERCURY_MCP_AUDIT_LOG_MAX_BYTES` if set. Falls back to the
- * default when the env var is missing, malformed, zero, or negative.
- * Logs a single warning on bad input so an operator can fix the typo
- * without auditing breaking entirely.
- */
+Parse `MERCURY_MCP_AUDIT_LOG_MAX_BYTES` if set. Falls back to the
+default when the env var is missing, malformed, zero, or negative.
+Logs a single warning on bad input so an operator can fix the typo
+without auditing breaking entirely.
+*/
 function getAuditLogMaxBytes(): number {
   const raw = process.env.MERCURY_MCP_AUDIT_LOG_MAX_BYTES;
   if (!raw) return DEFAULT_AUDIT_LOG_MAX_BYTES;
@@ -458,11 +464,11 @@ function getAuditLogMaxBytes(): number {
 }
 
 /**
- * Rotate the audit log if it exceeds the byte cap. Single-generation
- * rotation: `<path>` becomes `<path>.1`, overwriting any previous `.1`.
- * Operators who want a longer retention chain should still run their
- * own `logrotate` recipe.
- */
+Rotate the audit log if it exceeds the byte cap. Single-generation
+rotation: `<path>` becomes `<path>.1`, overwriting any previous `.1`.
+Operators who want a longer retention chain should still run their
+own `logrotate` recipe.
+*/
 function rotateAuditLogIfNeeded(path: string, maxBytes: number): void {
   let size: number;
   try {
@@ -527,23 +533,23 @@ export function logAudit(
 }
 
 /**
- * `logAudit` that never throws — wraps the call in a try/catch and
- * routes any audit failure to stderr. Used on every code path in
- * `wrapToolHandler` where a throw from the audit log would override a
- * more-important exception: the rate-limit catch (whose `return` would
- * be replaced by the audit throw), the non-`RateLimitError` re-throw
- * (where the audit event itself must not mask the underlying bug),
- * the `ok` / `dry-run` success path (a throw would break a successful
- * MCP call), and the `error` catch before the `MercuryError` mapping.
- *
- * `logAudit` already swallows its own `appendFileSync` failures (the
- * try/catch directly above), so this is defence in depth against the
- * two remaining failure paths inside `logAudit`: `JSON.stringify` on a
- * circular `args` shape and the date formatter.
- *
- * Mirrors the helper in sibling repos `klodr/gmail-mcp/src/middleware.ts`
- * and `klodr/faxdrop-mcp/src/middleware.ts`.
- */
+`logAudit` that never throws — wraps the call in a try/catch and
+routes any audit failure to stderr. Used on every code path in
+`wrapToolHandler` where a throw from the audit log would override a
+more-important exception: the rate-limit catch (whose `return` would
+be replaced by the audit throw), the non-`RateLimitError` re-throw
+(where the audit event itself must not mask the underlying bug),
+the `ok` / `dry-run` success path (a throw would break a successful
+MCP call), and the `error` catch before the `MercuryError` mapping.
+
+`logAudit` already swallows its own `appendFileSync` failures (the
+try/catch directly above), so this is defence in depth against the
+two remaining failure paths inside `logAudit`: `JSON.stringify` on a
+circular `args` shape and the date formatter.
+
+Mirrors the helper in sibling repos `klodr/gmail-mcp/src/middleware.ts`
+and `klodr/faxdrop-mcp/src/middleware.ts`.
+*/
 function safeLogAudit(toolName: string, args: unknown, result: "ok" | "dry-run" | "error"): void {
   try {
     logAudit(toolName, args, result);
@@ -561,25 +567,25 @@ function safeLogAudit(toolName: string, args: unknown, result: "ok" | "dry-run" 
 export type ToolResult = {
   content: { type: "text"; text: string }[];
   /**
-   * Per MCP spec (2025-06-18+), the parseable JSON form of the
-   * response. `content[0].text` is the LLM-display surface (still
-   * valid JSON for Mercury success responses, fenced text for error
-   * responses); `structuredContent` carries the same data for
-   * programmatic consumers without any display-time massaging.
-   */
+  Per MCP spec (2025-06-18+), the parseable JSON form of the
+  response. `content[0].text` is the LLM-display surface (still
+  valid JSON for Mercury success responses, fenced text for error
+  responses); `structuredContent` carries the same data for
+  programmatic consumers without any display-time massaging.
+  */
   structuredContent?: Record<string, unknown>;
   isError?: boolean;
 };
 
 /**
- * Format a RateLimitError as a structured JSON payload for the MCP client.
- *
- * The `source: "mcp_safeguard"` + `mcp_rate_limit_…` prefix make it
- * unambiguous that this is a *local* cap enforced by the MCP itself —
- * the call was never sent to Mercury. A real Mercury 429 comes back
- * formatted as "Mercury API error 429: …" via the MercuryError branch
- * in wrapToolHandler; the two are distinct.
- */
+Format a RateLimitError as a structured JSON payload for the MCP client.
+
+The `source: "mcp_safeguard"` + `mcp_rate_limit_…` prefix make it
+unambiguous that this is a *local* cap enforced by the MCP itself —
+the call was never sent to Mercury. A real Mercury 429 comes back
+formatted as "Mercury API error 429: …" via the MercuryError branch
+in wrapToolHandler; the two are distinct.
+*/
 function formatRateLimitError(err: RateLimitError): string {
   const retryAfter = new Date(Date.now() + err.retryAfterMs).toISOString();
   const windowLabel = err.limitType === "daily" ? "Daily" : "Monthly";
@@ -597,16 +603,16 @@ function formatRateLimitError(err: RateLimitError): string {
 }
 
 /**
- * Wrap a tool handler with rate limit, dry-run, and audit middleware.
- * - Rate limit: returns structured isError payload if either window exceeded
- * - Dry-run: returns a mock response without calling Mercury
- * - Audit log: writes structured entry to MERCURY_MCP_AUDIT_LOG if set
- */
+Wrap a tool handler with rate limit, dry-run, and audit middleware.
+- Rate limit: returns structured isError payload if either window exceeded
+- Dry-run: returns a mock response without calling Mercury
+- Audit log: writes structured entry to MERCURY_MCP_AUDIT_LOG if set
+*/
 export function wrapToolHandler<TArgs>(
   toolName: string,
   handler: (args: TArgs) => Promise<ToolResult>,
 ): (args: TArgs) => Promise<ToolResult> {
-  const isWriteOp = toolName in TOOL_BUCKET;
+  const isWriteOp = Object.hasOwn(TOOL_BUCKET, toolName);
 
   return async (args: TArgs): Promise<ToolResult> => {
     if (isWriteOp) {
@@ -669,7 +675,7 @@ export function wrapToolHandler<TArgs>(
       if (error instanceof MercuryError) {
         const isAR = toolName.includes("invoice") || toolName.includes("customer");
         const planHint =
-          error.status === 403 && isAR
+          isAR && error.status === 403
             ? " (Mercury's Invoicing/Customers API requires the Plus plan or higher.)"
             : "";
         // err.message is plain text that can carry an upstream

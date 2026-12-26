@@ -7,39 +7,39 @@ import {
 import { promptSafe } from "./_shared.js";
 
 /**
- * User-facing prompts (slash commands) that bundle the tool sequences
- * documented in Mercury's public recipes
- * (https://docs.mercury.com/recipes) into ready-to-run templates.
- *
- * Prompts are USER-CONTROLLED per the MCP 2025-11-25 spec:
- * clients (Claude Desktop, Continue, Cursor, etc.) surface them as
- * slash commands so a human explicitly picks the workflow before the
- * LLM runs the tool chain. The prompt body names the `mercury_*`
- * tools verbatim and walks the model through the ordered API calls,
- * argument shapes, and confirmation gates — the LLM does not have to
- * re-discover them from the tool catalogue.
- *
- * Each prompt maps to a specific Mercury recipe:
- *   - /mercury-send-ach            → recipes/send-an-ach-payment
- *   - /mercury-create-recipient    → recipes/create-a-new-payment-recipient
- *   - /mercury-accounts-overview   → recipes/retrieve-information-about-all-of-your-accounts
- *   - /mercury-recipients-overview → recipes/retrieve-information-about-all-of-your-payment-recipients
- *
- * The two bulk-upload recipes (`bulk-upload-receipts`,
- * `bulk-upload-tax-docs`) are intentionally NOT exposed here: the
- * corresponding file-upload endpoints are not yet wrapped as MCP
- * tools in this server, so a prompt that named them would instruct
- * the LLM to call tools that do not exist. Once the upload tools
- * land, matching prompts can be added alongside.
- *
- * Separately, a `/mercury-pending-card-transactions` prompt is
- * tracked on its own PR alongside the `mercury_list_credit_accounts`
- * + `mercury_list_credit_transactions` tools it needs (the IO
- * Credit account is exposed via the dedicated `/credit` endpoint
- * and the singular `/account/{id}/transactions` path, neither
- * reachable from `mercury_list_accounts` / `mercury_list_cards`).
- * See docs/ROADMAP.md → "Mercury IO Credit account exposure".
- */
+User-facing prompts (slash commands) that bundle the tool sequences
+documented in Mercury's public recipes
+(https://docs.mercury.com/recipes) into ready-to-run templates.
+
+Prompts are USER-CONTROLLED per the MCP 2025-11-25 spec:
+clients (Claude Desktop, Continue, Cursor, etc.) surface them as
+slash commands so a human explicitly picks the workflow before the
+LLM runs the tool chain. The prompt body names the `mercury_*`
+tools verbatim and walks the model through the ordered API calls,
+argument shapes, and confirmation gates — the LLM does not have to
+re-discover them from the tool catalogue.
+
+Each prompt maps to a specific Mercury recipe:
+  - /mercury-send-ach            → recipes/send-an-ach-payment
+  - /mercury-create-recipient    → recipes/create-a-new-payment-recipient
+  - /mercury-accounts-overview   → recipes/retrieve-information-about-all-of-your-accounts
+  - /mercury-recipients-overview → recipes/retrieve-information-about-all-of-your-payment-recipients
+
+The two bulk-upload recipes (`bulk-upload-receipts`,
+`bulk-upload-tax-docs`) are intentionally NOT exposed here: the
+corresponding file-upload endpoints are not yet wrapped as MCP
+tools in this server, so a prompt that named them would instruct
+the LLM to call tools that do not exist. Once the upload tools
+land, matching prompts can be added alongside.
+
+Separately, a `/mercury-pending-card-transactions` prompt is
+tracked on its own PR alongside the `mercury_list_credit_accounts`
++ `mercury_list_credit_transactions` tools it needs (the IO
+Credit account is exposed via the dedicated `/credit` endpoint
+and the singular `/account/{id}/transactions` path, neither
+reachable from `mercury_list_accounts` / `mercury_list_cards`).
+See docs/ROADMAP.md → "Mercury IO Credit account exposure".
+*/
 
 const SendAchArgs = {
   // Decimal-dollar literal, max 2 fractional digits, max 12 integer
@@ -54,7 +54,7 @@ const SendAchArgs = {
       error:
         "amount must be a decimal dollar string with at most 2 fractional digits (e.g. `150.00`)",
     })
-    .refine((v) => Number.parseFloat(v) >= 0.01, {
+    .refine((v) => Number(v) >= 0.01, {
       error: "amount must be at least 0.01 USD",
     })
     .describe(

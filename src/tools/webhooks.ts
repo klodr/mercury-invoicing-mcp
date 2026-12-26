@@ -12,39 +12,39 @@ const eventTypesDescription = `Event types to subscribe to. Common values:
 Check https://docs.mercury.com/reference/webhooks for the full list.`;
 
 /**
- * Webhook URL validator — HTTPS only, public hostnames only.
- *
- * Defense-in-depth layer. Mercury almost certainly runs its own
- * URL checks upstream (HTTPS enforcement, signed payloads per
- * https://docs.mercury.com/reference/webhooks — payload follows
- * JSON Merge Patch RFC 7396, typically signed to prove origin),
- * but relying only on upstream validation means a prompt-injected
- * request first reaches Mercury with a hostile URL before anything
- * gets rejected. Validating at the MCP boundary stops those requests
- * from being issued in the first place, keeps exfiltration attempts
- * out of Mercury's audit trail, and makes the failure message visible
- * to the operator rather than buried in a generic 400 from upstream.
- *
- * Rationale for the specific rules:
- *
- *   - HTTPS required: a prompt-injected agent that can reach the
- *     write API of this MCP could otherwise register a webhook toward
- *     `http://attacker.tld` and siphon every subsequent Mercury event
- *     (transactions, invoices, balances) in clear. The
- *     `webhooks_create: 2/day` rate limit is not a real brake here —
- *     two endpoints are more than enough to exfiltrate. The old
- *     `z.url()` accepted `http://`, `file://`, `data:`,
- *     `ftp://`, etc.; the description said "HTTPS" but the validator
- *     did not enforce it.
- *
- *   - Loopback / RFC 1918 / link-local / cloud-metadata / private IPv6
- *     blocked: guards against operator misconfiguration (e.g. a
- *     webhook accidentally pointing at `https://169.254.169.254/...`)
- *     and against prompt injections that try to bounce through an
- *     internal service. Mercury's own retries would not reach those
- *     targets from the outside anyway, so this rule costs the caller
- *     nothing legitimate.
- */
+Webhook URL validator — HTTPS only, public hostnames only.
+
+Defense-in-depth layer. Mercury almost certainly runs its own
+URL checks upstream (HTTPS enforcement, signed payloads per
+https://docs.mercury.com/reference/webhooks — payload follows
+JSON Merge Patch RFC 7396, typically signed to prove origin),
+but relying only on upstream validation means a prompt-injected
+request first reaches Mercury with a hostile URL before anything
+gets rejected. Validating at the MCP boundary stops those requests
+from being issued in the first place, keeps exfiltration attempts
+out of Mercury's audit trail, and makes the failure message visible
+to the operator rather than buried in a generic 400 from upstream.
+
+Rationale for the specific rules:
+
+  - HTTPS required: a prompt-injected agent that can reach the
+    write API of this MCP could otherwise register a webhook toward
+    `https://attacker.tld` and siphon every subsequent Mercury event
+    (transactions, invoices, balances) in clear. The
+    `webhooks_create: 2/day` rate limit is not a real brake here —
+    two endpoints are more than enough to exfiltrate. The old
+    `z.url()` accepted `http://`, `file://`, `data:`,
+    `ftp://`, etc.; the description said "HTTPS" but the validator
+    did not enforce it.
+
+  - Loopback / RFC 1918 / link-local / cloud-metadata / private IPv6
+    blocked: guards against operator misconfiguration (e.g. a
+    webhook accidentally pointing at `https://169.254.169.254/...`)
+    and against prompt injections that try to bounce through an
+    internal service. Mercury's own retries would not reach those
+    targets from the outside anyway, so this rule costs the caller
+    nothing legitimate.
+*/
 const HttpsWebhookUrl = z
   .url()
   .refine(
@@ -83,7 +83,7 @@ const HttpsWebhookUrl = z
       // based checks were insufficient — "127.0.0.2" bypassed the old
       // exact-match on "127.0.0.1", and "10." matches "10." but not
       // correctly masks higher ranges. Numeric CIDR matching fixes both.
-      const ipv4 = host.match(/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/);
+      const ipv4 = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.exec(host);
       if (ipv4) {
         const a = Number(ipv4[1]);
         const b = Number(ipv4[2]);
@@ -106,13 +106,12 @@ const HttpsWebhookUrl = z
       // `String.split(":")[0]` always returns a defined string (possibly
       // empty), so the nullish-coalesce that used to sit here was dead
       // code and showed up as an uncovered branch on Codecov.
-      const firstHextet = Number.parseInt(host.split(":")[0], 16);
-      if (!Number.isNaN(firstHextet)) {
-        if ((firstHextet & 0xfe_00) === 0xfc_00) return false; // fc00::/7 (ULA)
-        if ((firstHextet & 0xff_c0) === 0xfe_80) return false; // fe80::/10 (link-local)
-      }
-
-      return true;
+      const firstHextet = Number.parseInt(host.split(":", 1)[0], 16);
+      // fc00::/7 (ULA) or fe80::/10 (link-local)
+      return (
+        Number.isNaN(firstHextet) ||
+        ((firstHextet & 0xfe_00) !== 0xfc_00 && (firstHextet & 0xff_c0) !== 0xfe_80)
+      );
     },
     {
       error:

@@ -5,27 +5,27 @@ import { MercuryClient } from "../client.js";
 import { compactTransactionList } from "../project.js";
 
 /**
- * Mercury IO Credit Card facility.
- *
- * The IO Credit account is first-class in the Mercury Dashboard and
- * exposed via three routes:
- *
- *   - `GET /credit` — listed under "Credit › List all credit accounts"
- *     in the Mercury API reference (https://docs.mercury.com/reference/credit).
- *     Returns IO Credit card accounts. Complement to `GET /accounts`,
- *     which only returns deposit accounts (`kind: checking|savings|treasury|…`).
- *   - `GET /account/{id}/transactions` — SINGULAR-`account` path. Same
- *     path Mercury exposes for deposit-account transactions, which the
- *     `mercury_list_transactions` helper also calls. Same response shape.
- *   - `GET /api/v2/account/{id}/statements` — monthly statements. The v1
- *     statements path answers 404 for credit accounts ("Cannot fetch
- *     statement information for credit accounts with the v1 API endpoint.
- *     Please use the v2 account statement endpoint."), checked against the
- *     live API on 2026-10-07.
- *
- * All three helpers are read-only. See docs/ROADMAP.md → "Mercury IO Credit
- * account exposure" for the tracking context.
- */
+Mercury IO Credit Card facility.
+
+The IO Credit account is first-class in the Mercury Dashboard and
+exposed via three routes:
+
+  - `GET /credit` — listed under "Credit › List all credit accounts"
+    in the Mercury API reference (https://docs.mercury.com/reference/credit).
+    Returns IO Credit card accounts. Complement to `GET /accounts`,
+    which only returns deposit accounts (`kind: checking|savings|treasury|…`).
+  - `GET /account/{id}/transactions` — SINGULAR-`account` path. Same
+    path Mercury exposes for deposit-account transactions, which the
+    `mercury_list_transactions` helper also calls. Same response shape.
+  - `GET /api/v2/account/{id}/statements` — monthly statements. The v1
+    statements path answers 404 for credit accounts ("Cannot fetch
+    statement information for credit accounts with the v1 API endpoint.
+    Please use the v2 account statement endpoint."), checked against the
+    live API on 2026-10-07.
+
+All three helpers are read-only. See docs/ROADMAP.md → "Mercury IO Credit
+account exposure" for the tracking context.
+*/
 
 export function registerCreditTools(server: McpServer, client: MercuryClient): void {
   defineTool(
@@ -88,9 +88,9 @@ export function registerCreditTools(server: McpServer, client: MercuryClient): v
           'Payload shape. "compact" (default) projects to identifying fields and reports receipts as a boolean. "full" returns every Mercury field — attachment URLs are stripped in both modes.',
         ),
     },
-    async ({ accountId, detail, ...query }) => {
+    async ({ accountId, detail = "compact", ...query }) => {
       const data = await client.get(`/account/${accountId}/transactions`, query);
-      return textResult(compactTransactionList(data, detail ?? "compact"));
+      return textResult(compactTransactionList(data, detail));
     },
     { title: "List Credit Transactions", readOnlyHint: true, openWorldHint: true },
   );

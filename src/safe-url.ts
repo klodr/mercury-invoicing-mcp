@@ -2,33 +2,33 @@ import { lookup } from "node:dns/promises";
 import ipaddr from "ipaddr.js";
 
 /**
- * Runtime SSRF defense: before each outbound HTTP call, resolve the URL's
- * hostname and reject if any of its A/AAAA records points at a non-`unicast`
- * range (loopback, RFC 1918, RFC 3927 link-local, RFC 6598 carrier-grade
- * NAT, RFC 2544 benchmarking, RFC 5737 documentation, multicast, IPv6 ULA,
- * IPv6 link-local, etc.).
- *
- * Exception: an address inside a range the operator trusts explicitly
- * (`MCP_TRUSTED_CIDRS`, see `parseTrustedCidrs`) is accepted.
- *
- * Why this exists in addition to `validateBaseUrl()`:
- *
- *   `validateBaseUrl()` runs once at startup against the URL string. It
- *   does not protect against:
- *     - DNS rebinding (DNS resolves to public at boot, private later).
- *     - HTTP redirect chains that land on a private host.
- *     - URL changes mid-process.
- *
- *   `assertSafeUrl()` runs before every fetch and re-classifies the
- *   resolved IPs. Combined with `validateBaseUrl()` at boot, this is the
- *   same defense layer as `request-filtering-agent`-style request gating
- *   while keeping the native Node `fetch` API (no `node-fetch` migration).
- *
- *   Residual: tiny TOCTOU window between this lookup and the actual TCP
- *   connect — DNS could rebind in milliseconds. That window is documented
- *   in `.github/SECURITY.md`; closing it would require socket-level
- *   interception (custom undici dispatcher, future work).
- */
+Runtime SSRF defense: before each outbound HTTP call, resolve the URL's
+hostname and reject if any of its A/AAAA records points at a non-`unicast`
+range (loopback, RFC 1918, RFC 3927 link-local, RFC 6598 carrier-grade
+NAT, RFC 2544 benchmarking, RFC 5737 documentation, multicast, IPv6 ULA,
+IPv6 link-local, etc.).
+
+Exception: an address inside a range the operator trusts explicitly
+(`MCP_TRUSTED_CIDRS`, see `parseTrustedCidrs`) is accepted.
+
+Why this exists in addition to `validateBaseUrl()`:
+
+  `validateBaseUrl()` runs once at startup against the URL string. It
+  does not protect against:
+    - DNS rebinding (DNS resolves to public at boot, private later).
+    - HTTP redirect chains that land on a private host.
+    - URL changes mid-process.
+
+  `assertSafeUrl()` runs before every fetch and re-classifies the
+  resolved IPs. Combined with `validateBaseUrl()` at boot, this is the
+  same defense layer as `request-filtering-agent`-style request gating
+  while keeping the native Node `fetch` API (no `node-fetch` migration).
+
+  Residual: tiny TOCTOU window between this lookup and the actual TCP
+  connect — DNS could rebind in milliseconds. That window is documented
+  in `.github/SECURITY.md`; closing it would require socket-level
+  interception (custom undici dispatcher, future work).
+*/
 export async function assertSafeUrl(rawUrl: string | URL): Promise<void> {
   let parsed: URL;
   try {
@@ -103,7 +103,7 @@ const NEVER_TRUSTED: Cidr[] = [
 const MAX_HOST_BITS = 17;
 const MAX_ADDRESSES = 2 ** MAX_HOST_BITS;
 
-function inRange(addr: ipaddr.IPv4 | ipaddr.IPv6, [net, bits]: Cidr): boolean {
+function isInRange(addr: ipaddr.IPv4 | ipaddr.IPv6, [net, bits]: Cidr): boolean {
   return addr.kind() === net.kind() && addr.match(net, bits);
 }
 
@@ -114,12 +114,12 @@ function parseEntry(entry: string, label: string): Cidr {
   // an IPv6 zone (fe80::1%en0) has no meaning here.
   const dotted =
     ip.includes(":") && ip.includes(".") ? ip.slice(ip.lastIndexOf(":") + 1) : undefined;
-  const strict =
+  const isStrict =
     ipaddr.IPv4.isValidFourPartDecimal(ip) ||
     (!ip.includes("%") &&
       ipaddr.IPv6.isValid(ip) &&
       (dotted === undefined || ipaddr.IPv4.isValidFourPartDecimal(dotted)));
-  if (!strict || extra !== undefined || (bits !== undefined && !/^\d{1,3}$/.test(bits))) {
+  if (!isStrict || extra !== undefined || (bits !== undefined && !/^\d{1,3}$/.test(bits))) {
     throw new Error(`MCP_TRUSTED_CIDRS: ${label} is not an IP address or CIDR range`);
   }
   // An IPv4-mapped address (::ffff:10.47.83.1) is read as the IPv4 it carries.
@@ -133,15 +133,15 @@ function parseEntry(entry: string, label: string): Cidr {
 }
 
 /**
- * Parse `MCP_TRUSTED_CIDRS`: comma-separated IP addresses or CIDR ranges whose
- * addresses the guard accepts although they are not public unicast — e.g. the
- * fake-IP pool of a local proxy such as Surge (`198.18.0.0/15`). A single IP
- * is the preferred form; an IPv4-mapped IPv6 address counts as its IPv4.
- * Unset or empty = no exception. Throws on a malformed entry, on more than
- * 131,072 addresses (one range or all together), and on a range that overlaps
- * loopback, link-local, 0.0.0.0/8 or an IPv6 range carrying an IPv4. An entry
- * is named by its position, never by its text, which comes from the environment.
- */
+Parse `MCP_TRUSTED_CIDRS`: comma-separated IP addresses or CIDR ranges whose
+addresses the guard accepts although they are not public unicast — e.g. the
+fake-IP pool of a local proxy such as Surge (`198.18.0.0/15`). A single IP
+is the preferred form; an IPv4-mapped IPv6 address counts as its IPv4.
+Unset or empty = no exception. Throws on a malformed entry, on more than
+131,072 addresses (one range or all together), and on a range that overlaps
+loopback, link-local, 0.0.0.0/8 or an IPv6 range carrying an IPv4. An entry
+is named by its position, never by its text, which comes from the environment.
+*/
 export function parseTrustedCidrs(raw: string | undefined): Cidr[] {
   if (!raw) return [];
   const entries = raw.split(",").map((entry) => entry.trim());
@@ -158,7 +158,7 @@ export function parseTrustedCidrs(raw: string | undefined): Cidr[] {
       );
     }
     for (const forbidden of NEVER_TRUSTED) {
-      if (inRange(cidr[0], forbidden) || inRange(forbidden[0], cidr)) {
+      if (isInRange(cidr[0], forbidden) || isInRange(forbidden[0], cidr)) {
         throw new Error(
           `MCP_TRUSTED_CIDRS: ${label} overlaps ${forbidden[0].toString()}/${forbidden[1]}`,
         );
@@ -173,19 +173,21 @@ export function parseTrustedCidrs(raw: string | undefined): Cidr[] {
   return ranges;
 }
 
-/** Startup note: how many ranges are trusted, never which ("" when none). */
+/**
+Startup note: how many ranges are trusted, never which ("" when none).
+*/
 export function describeTrustedCidrs(raw: string | undefined): string {
   const count = parseTrustedCidrs(raw).length;
   if (count === 0) return "";
   return count === 1 ? "1 trusted range" : `${count} trusted ranges`;
 }
 
-let trustedCache: { raw: string | undefined; ranges: Cidr[] } | undefined;
+const trustedCache: { current?: { raw: string | undefined; ranges: Cidr[] } } = {};
 
 function isTrusted(addr: ipaddr.IPv4 | ipaddr.IPv6): boolean {
   const raw = process.env.MCP_TRUSTED_CIDRS;
-  if (!trustedCache || trustedCache.raw !== raw) {
-    trustedCache = { raw, ranges: parseTrustedCidrs(raw) };
+  if (!trustedCache.current || trustedCache.current.raw !== raw) {
+    trustedCache.current = { raw, ranges: parseTrustedCidrs(raw) };
   }
-  return trustedCache.ranges.some((cidr) => inRange(addr, cidr));
+  return trustedCache.current.ranges.some((cidr) => isInRange(addr, cidr));
 }

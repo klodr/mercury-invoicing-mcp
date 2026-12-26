@@ -3,30 +3,30 @@ import { z } from "zod";
 import { promptSafe } from "./_shared.js";
 
 /**
- * AR (Accounts Receivable) prompts — Invoicing is the headline
- * differentiator of this MCP (vs the banking-only Mercury MCPs), so
- * the slash-command surface MUST cover the three core invoicing
- * workflows:
- *
- *   - /mercury-create-customer         → duplicate-check then
- *                                         mercury_create_customer
- *   - /mercury-create-invoice          → resolve customer + source
- *                                         deposit account, confirm,
- *                                         then mercury_create_invoice
- *                                         with one-or-more line items
- *   - /mercury-unpaid-invoices-overview → list_invoices filtered to
- *                                         Unpaid / Overdue, grouped
- *                                         and totalled
- *
- * None of these map to a `docs.mercury.com/recipes` entry (Mercury
- * only publishes banking recipes today), but they are the obvious
- * analogues for AR users and match the write-tool pairs already
- * registered in `src/tools/invoices.ts` + `customers.ts`.
- *
- * All three require the Mercury Plus plan for the underlying tools
- * to succeed — the prompts don't try to pre-check that, since the
- * 403 surface from the tools already carries a Plus hint.
- */
+AR (Accounts Receivable) prompts — Invoicing is the headline
+differentiator of this MCP (vs the banking-only Mercury MCPs), so
+the slash-command surface MUST cover the three core invoicing
+workflows:
+
+  - /mercury-create-customer         → duplicate-check then
+                                        mercury_create_customer
+  - /mercury-create-invoice          → resolve customer + source
+                                        deposit account, confirm,
+                                        then mercury_create_invoice
+                                        with one-or-more line items
+  - /mercury-unpaid-invoices-overview → list_invoices filtered to
+                                        Unpaid / Overdue, grouped
+                                        and totalled
+
+None of these map to a `docs.mercury.com/recipes` entry (Mercury
+only publishes banking recipes today), but they are the obvious
+analogues for AR users and match the write-tool pairs already
+registered in `src/tools/invoices.ts` + `customers.ts`.
+
+All three require the Mercury Plus plan for the underlying tools
+to succeed — the prompts don't try to pre-check that, since the
+403 surface from the tools already carries a Plus hint.
+*/
 
 const CreateCustomerArgs = {
   name: z
@@ -81,7 +81,7 @@ const CreateInvoiceArgs = {
       error:
         "amount must be a decimal dollar string with at most 2 fractional digits (e.g. `1250.00`)",
     })
-    .refine((v) => Number.parseFloat(v) >= 0.01, {
+    .refine((v) => Number(v) >= 0.01, {
       error: "amount must be at least 0.01 USD",
     })
     .describe(

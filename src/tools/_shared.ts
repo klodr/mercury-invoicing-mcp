@@ -5,14 +5,14 @@ import { wrapToolHandler, type ToolResult } from "../middleware.js";
 import { sanitizeJsonValues } from "../sanitize.js";
 
 /**
- * Build a ToolResult from a JSON-shaped response. The LLM-display
- * surface (`content[0].text`) is a parseable JSON string with every
- * value stripped of control / zero-width / BiDi characters — the
- * "ping-pong" injection vector where attacker-supplied customer
- * names, memos, or error echoes smuggle instructions back through
- * the LLM. `structuredContent` carries the same sanitized shape for
- * programmatic consumers (per MCP spec 2025-06-18+).
- */
+Build a ToolResult from a JSON-shaped response. The LLM-display
+surface (`content[0].text`) is a parseable JSON string with every
+value stripped of control / zero-width / BiDi characters — the
+"ping-pong" injection vector where attacker-supplied customer
+names, memos, or error echoes smuggle instructions back through
+the LLM. `structuredContent` carries the same sanitized shape for
+programmatic consumers (per MCP spec 2025-06-18+).
+*/
 export function textResult(data: unknown): ToolResult {
   // Walk the payload once, reuse the sanitized value for both the
   // LLM-display JSON string and the `structuredContent` object.
