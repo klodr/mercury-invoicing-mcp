@@ -14,9 +14,9 @@ import { registerCustomerTools } from "./customers.js";
 import { registerWebhookTools } from "./webhooks.js";
 
 /**
- * Register all Mercury MCP tools on the server.
- * Tools are organized by domain.
- */
+Register all Mercury MCP tools on the server.
+Tools are organized by domain.
+*/
 export function registerAllTools(server: McpServer, client: MercuryClient): void {
   // Banking
   registerAccountTools(server, client);

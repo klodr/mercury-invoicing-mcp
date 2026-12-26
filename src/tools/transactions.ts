@@ -44,9 +44,9 @@ export function registerTransactionTools(server: McpServer, client: MercuryClien
           'Payload shape. "compact" (default) projects to identifying fields and reports receipts as a boolean. "full" returns every Mercury field — attachment URLs are stripped in both modes.',
         ),
     },
-    async ({ accountId, detail, ...query }) => {
+    async ({ accountId, detail = "compact", ...query }) => {
       const data = await client.get(`/account/${accountId}/transactions`, query);
-      return textResult(compactTransactionList(data, detail ?? "compact"));
+      return textResult(compactTransactionList(data, detail));
     },
     { title: "List Transactions", readOnlyHint: true, openWorldHint: true },
   );

@@ -67,11 +67,9 @@ export function registerTreasuryTools(server: McpServer, client: MercuryClient):
           'Payload shape. "compact" (default) keeps the Treasury fields that identify, date and reconcile a row; "full" returns every Mercury field.',
         ),
     },
-    async ({ accountId, detail, ...query }) => {
+    async ({ accountId, detail = "compact", ...query }) => {
       const data = await client.get(`/treasury/${accountId}/transactions`, query);
-      return textResult(
-        compactTransactionList(data, detail ?? "compact", compactTreasuryTransaction),
-      );
+      return textResult(compactTransactionList(data, detail, compactTreasuryTransaction));
     },
     { title: "List Treasury Transactions", readOnlyHint: true, openWorldHint: true },
   );

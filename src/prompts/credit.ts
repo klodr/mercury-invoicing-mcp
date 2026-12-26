@@ -3,12 +3,12 @@ import { z } from "zod";
 import { promptSafe } from "./_shared.js";
 
 /**
- * Prompt for the Mercury IO Credit account workflow. Kept separate
- * from `recipes.ts` (which maps 1:1 to docs.mercury.com/recipes) —
- * this workflow has no upstream recipe yet because Mercury hasn't
- * published one; the underlying IO Credit endpoints are however
- * documented in the API reference (see `src/tools/credit.ts`).
- */
+Prompt for the Mercury IO Credit account workflow. Kept separate
+from `recipes.ts` (which maps 1:1 to docs.mercury.com/recipes) —
+this workflow has no upstream recipe yet because Mercury hasn't
+published one; the underlying IO Credit endpoints are however
+documented in the API reference (see `src/tools/credit.ts`).
+*/
 
 const PendingCardTransactionsArgs = {
   sinceDays: z
@@ -88,7 +88,9 @@ export function registerCreditPrompts(server: McpServer): void {
                 `   - status: "pending"\n` +
                 `   - start: <from step 2>\n` +
                 `   - limit: 500\n` +
+                // eslint-disable-next-line unicorn/no-incorrect-template-string-interpolation -- literal API path template shown to the model, not an interpolation
                 `   This wraps the SINGULAR \`/account/{id}/transactions\` path (not the ` +
+                // eslint-disable-next-line unicorn/no-incorrect-template-string-interpolation -- literal API path template shown to the model, not an interpolation
                 `documented plural \`/accounts/{id}/transactions\` used for deposit ` +
                 `accounts). Do NOT also page with \`offset\` unless the response has exactly ` +
                 `500 rows.\n` +
