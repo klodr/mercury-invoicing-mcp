@@ -18,6 +18,15 @@ is a tool removed or renamed, a parameter that becomes required, a Node.js
 version that is no longer supported, or an output format or configuration that
 is no longer compatible.
 
+## [7.1.11](https://github.com/klodr/mercury-invoicing-mcp/compare/v7.1.10...v7.1.11) (2026-12-29)
+
+
+### Changed
+
+* bump the github-actions group with 5 updates ([#353](https://github.com/klodr/mercury-invoicing-mcp/issues/353)) ([9f87822](https://github.com/klodr/mercury-invoicing-mcp/commit/9f87822d3d492b7b3297b26fe507fa43584c70d5))
+* **deps:** bump eslint-plugin-unicorn to 81.0.2 ([0dfed32](https://github.com/klodr/mercury-invoicing-mcp/commit/0dfed32a5874c2c8005355b921b38799056f514c))
+* **deps:** bump fast-check to 5.0.1 ([e703008](https://github.com/klodr/mercury-invoicing-mcp/commit/e70300899348c951446039e47ec7ae0dd8adfa37))
+
 ## [7.1.10](https://github.com/klodr/mercury-invoicing-mcp/compare/v7.1.9...v7.1.10) (2026-12-22)
 
 
