@@ -25,8 +25,8 @@ const mixedCaseKeys = SENSITIVE_KEYS.flatMap((k) => [
 ]);
 
 describe("Fuzz: redactSensitive", () => {
-  it("never leaks any value stored under a sensitive key, at any depth", () => {
-    fc.assert(
+  it("never leaks any value stored under a sensitive key, at any depth", async () => {
+    await fc.assert(
       fc.property(
         // Build an arbitrary value: primitives, arrays, or objects with a mix
         // of sensitive and non-sensitive keys (including mixed-case variants).
@@ -78,8 +78,8 @@ describe("Fuzz: redactSensitive", () => {
     );
   });
 
-  it("preserves all non-sensitive keys verbatim", () => {
-    fc.assert(
+  it("preserves all non-sensitive keys verbatim", async () => {
+    await fc.assert(
       fc.property(
         fc.dictionary(
           // Only non-sensitive keys
@@ -103,8 +103,8 @@ describe("Fuzz: redactSensitive", () => {
     );
   });
 
-  it("leaves primitives and null unchanged", () => {
-    fc.assert(
+  it("leaves primitives and null unchanged", async () => {
+    await fc.assert(
       fc.property(
         fc.oneof(
           fc.string(),
@@ -129,8 +129,8 @@ describe("Fuzz: MercuryError serialisation", () => {
     .string({ minLength: 1, maxLength: 50 })
     .filter((m) => !m.includes(SENTINEL));
 
-  it("toString never leaks the response body", () => {
-    fc.assert(
+  it("toString never leaks the response body", async () => {
+    await fc.assert(
       fc.property(
         safeMessage,
         fc.integer({ min: 100, max: 599 }), // status
@@ -149,8 +149,8 @@ describe("Fuzz: MercuryError serialisation", () => {
     );
   });
 
-  it("toJSON never leaks the response body", () => {
-    fc.assert(
+  it("toJSON never leaks the response body", async () => {
+    await fc.assert(
       fc.property(
         safeMessage,
         fc.integer({ min: 100, max: 599 }),
