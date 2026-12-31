@@ -18,6 +18,14 @@ is a tool removed or renamed, a parameter that becomes required, a Node.js
 version that is no longer supported, or an output format or configuration that
 is no longer compatible.
 
+## [7.1.12](https://github.com/klodr/mercury-invoicing-mcp/compare/v7.1.11...v7.1.12) (2026-12-31)
+
+
+### Changed
+
+* **deps-dev:** bump minimatch from 11.0.21 to 11.0.31 ([#355](https://github.com/klodr/mercury-invoicing-mcp/issues/355)) ([c204f41](https://github.com/klodr/mercury-invoicing-mcp/commit/c204f41518f678827d9351939ae097884068522a))
+* **deps:** bump lockfile-lint, import-x and typescript-eslint ([#357](https://github.com/klodr/mercury-invoicing-mcp/issues/357)) ([aaed603](https://github.com/klodr/mercury-invoicing-mcp/commit/aaed6039290645c1d6e6eb6440316fc0b2f2a7f7))
+
 ## [7.1.11](https://github.com/klodr/mercury-invoicing-mcp/compare/v7.1.10...v7.1.11) (2026-12-29)
 
 
