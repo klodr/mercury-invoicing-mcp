@@ -18,6 +18,13 @@ is a tool removed or renamed, a parameter that becomes required, a Node.js
 version that is no longer supported, or an output format or configuration that
 is no longer compatible.
 
+## [7.1.13](https://github.com/klodr/mercury-invoicing-mcp/compare/v7.1.12...v7.1.13) (2027-01-02)
+
+
+### Changed
+
+* **deps:** bump eslint-config-prettier to 10.3.0 ([#358](https://github.com/klodr/mercury-invoicing-mcp/issues/358)) ([c8b5224](https://github.com/klodr/mercury-invoicing-mcp/commit/c8b52245ee88964d680672645df6b956894e3868))
+
 ## [7.1.12](https://github.com/klodr/mercury-invoicing-mcp/compare/v7.1.11...v7.1.12) (2026-12-31)
 
 
